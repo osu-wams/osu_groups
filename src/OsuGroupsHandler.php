@@ -14,19 +14,14 @@ use Drupal\node\Entity\Node;
 class OsuGroupsHandler {
 
   /**
-   * The Entity Type manager Service.
-   */
-  private EntityTypeManagerInterface $entityTypeManager;
-
-  /**
    * Creates a new OsuGroupsHandler.
    *
    * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
    *   The Entity Type manager Service.
    */
-  public function __construct(EntityTypeManagerInterface $entityTypeManager) {
-    $this->entityTypeManager = $entityTypeManager;
-  }
+  public function __construct(
+    private readonly EntityTypeManagerInterface $entityTypeManager,
+  ) {}
 
   /**
    * Get the group name for the given group.
