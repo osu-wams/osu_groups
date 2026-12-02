@@ -14,27 +14,12 @@ use Drupal\group\Entity\Group;
 class OsuGroupsBasicGroupHandler {
 
   /**
-   * Entity type bundle info.
-   */
-  private EntityTypeBundleInfoInterface $bundleInfo;
-
-  /**
-   * Entity field manager.
-   */
-  private EntityFieldManagerInterface $entityFieldManager;
-
-  /**
    * Constructs an OsuGroupsBasicGroupHandler object.
-   *
-   * @param \Drupal\Core\Entity\EntityTypeBundleInfoInterface $bundleInfo
-   *   The Entity Type Bundle Service.
-   * @param \Drupal\Core\Entity\EntityFieldManagerInterface $entityFieldManager
-   *   The Entity Field Manager Interface.
    */
-  public function __construct(EntityTypeBundleInfoInterface $bundleInfo, EntityFieldManagerInterface $entityFieldManager) {
-    $this->entityFieldManager = $entityFieldManager;
-    $this->bundleInfo = $bundleInfo;
-  }
+  public function __construct(
+    private readonly EntityTypeBundleInfoInterface $bundleInfo,
+    private readonly EntityFieldManagerInterface $entityFieldManager,
+  ) {}
 
   /**
    * Check if the given field exists in the bundle and entity combination.
