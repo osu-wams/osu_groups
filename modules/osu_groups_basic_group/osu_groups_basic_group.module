@@ -12,8 +12,48 @@ use Drupal\Core\Form\FormStateInterface;
 use Drupal\osu_groups_basic_group\Hook\OsuGroupsBasicGroupFormHooks;
 use Drupal\osu_groups_basic_group\Hook\OsuGroupsBasicGroupPathautoHooks;
 use Drupal\osu_groups_basic_group\Hook\OsuGroupsBasicGroupThemeHooks;
-use Drupal\osu_groups_basic_group\OsuGroupsBasicGroupSystemBrandingBlockAlter;
+use Drupal\osu_groups_basic_group\Hook\OsuGroupsBasicGroupViewHooks;
 use Drupal\pathauto\PathautoPatternInterface;
+
+/**
+ * Implements hook_block_view_BASE_BLOCK_ID_alter().
+ */
+#[LegacyHook]
+function osu_groups_basic_group_block_view_system_branding_block_alter(array &$build, BlockPluginInterface $block) {
+  Drupal::service(OsuGroupsBasicGroupViewHooks::class)->blockViewAlter($build, $block);
+}
+
+/**
+ * Implements hook_form_BASE_FORM_ID_alter().
+ */
+#[LegacyHook]
+function osu_groups_basic_group_form_node_form_alter(&$form, FormStateInterface $form_state) {
+  Drupal::service(OsuGroupsBasicGroupFormHooks::class)->nodeFormAlter($form, $form_state);
+}
+
+/**
+ * Implements hook_form_FORM_ID_alter().
+ */
+#[LegacyHook]
+function osu_groups_basic_group_form_group_settings_alter(&$form, FormStateInterface $form_state, $form_id) {
+  Drupal::service(OsuGroupsBasicGroupFormHooks::class)->groupSettingsFormAlter($form, $form_state, $form_id);
+}
+
+/**
+ * Implements hook_pathauto_pattern_alter().
+ *
+ * Using Patch from https://www.drupal.org/project/group/issues/2774827
+ *
+ * Update pages added to a group not in a menu with
+ *   "/[node:group:url:path]/[node:title]"
+ *
+ * Update pages that are in the Group menu and are the top level link with
+ *   "/[node:group:url:path]/[node:title]"
+ */
+#[LegacyHook]
+function osu_groups_basic_group_pathauto_pattern_alter(PathautoPatternInterface $pattern, array $context) {
+  Drupal::service(OsuGroupsBasicGroupPathautoHooks::class)->pathautoPatternAlter($pattern, $context);
+}
 
 /**
  * Implements hook_preprocess_HOOK().
@@ -37,77 +77,4 @@ function osu_groups_basic_group_preprocess_menu__group_menu(&$variables) {
 #[LegacyHook]
 function osu_groups_basic_group_preprocess_page_title(&$variables) {
   Drupal::service(OsuGroupsBasicGroupThemeHooks::class)->preprocessPageTitle($variables);
-}
-
-/**
- * Implements hook_pathauto_pattern_alter().
- *
- * Using Patch from https://www.drupal.org/project/group/issues/2774827
- *
- * Update pages added to a group not in a menu with
- *   "/[node:group:url:path]/[node:title]"
- *
- * Update pages that are in the Group menu and are the top level link with
- *   "/[node:group:url:path]/[node:title]"
- */
-#[LegacyHook]
-function osu_groups_basic_group_pathauto_pattern_alter(PathautoPatternInterface $pattern, array $context) {
-  Drupal::service(OsuGroupsBasicGroupPathautoHooks::class)->pathautoPatternAlter($pattern, $context);
-}
-
-/**
- * Implements hook_block_view_BASE_BLOCK_ID_alter().
- */
-function osu_groups_basic_group_block_view_system_branding_block_alter(array &$build, BlockPluginInterface $block) {
-  $build['#pre_render'][] = [
-    OsuGroupsBasicGroupSystemBrandingBlockAlter::class,
-    'preRender',
-  ];
-}
-
-/**
- * Implements hook_form_BASE_FORM_ID_alter().
- */
-#[LegacyHook]
-function osu_groups_basic_group_form_node_form_alter(&$form, FormStateInterface $form_state) {
-  Drupal::service(OsuGroupsBasicGroupFormHooks::class)->nodeFormAlter($form, $form_state);
-}
-
-/**
- * Determines if existing page is a group page.
- *
- * @return bool
- *   True if current page is a group page.
- */
-function osu_groups_basic_group_is_group(): bool {
-  $is_group = FALSE;
-
-  if ($node = Drupal::routeMatch()->getParameter('node')) {
-    $osu_groups = Drupal::service('osu_groups.group_handler');
-    $group_relationship = $osu_groups->getGroupRelationshipFromNode($node);
-
-    if ($group_relationship) {
-      $is_group = TRUE;
-    }
-  }
-
-  return $is_group;
-}
-
-/**
- * Implements hook_form_FORM_ID_alter().
- */
-#[LegacyHook]
-function osu_groups_basic_group_form_group_settings_alter(&$form, FormStateInterface $form_state, $form_id) {
-  Drupal::service(OsuGroupsBasicGroupFormHooks::class)->groupSettingsFormAlter($form, $form_state, $form_id);
-}
-
-/**
- * Submit handler for the form.
- */
-function osu_groups_basic_group_group_settings_submit($form, FormStateInterface $form_state) {
-  Drupal::configFactory()
-    ->getEditable('group.settings')
-    ->set('osu_groups_page_title', $form_state->getValue('osu_groups_page_title'))
-    ->save();
 }

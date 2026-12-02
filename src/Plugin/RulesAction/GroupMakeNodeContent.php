@@ -7,13 +7,13 @@ namespace Drupal\osu_groups\Plugin\RulesAction;
 use Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException;
 use Drupal\Component\Plugin\Exception\PluginNotFoundException;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
-use Drupal\Core\Logger\LoggerChannelFactoryInterface;
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\node\NodeInterface;
 use Drupal\rules\Context\ContextDefinition;
 use Drupal\rules\Core\Attribute\RulesAction;
 use Drupal\rules\Core\RulesActionBase;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
@@ -42,33 +42,16 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 class GroupMakeNodeContent extends RulesActionBase implements ContainerFactoryPluginInterface {
 
   /**
-   * The Entity Type Manager Interface.
-   */
-  protected EntityTypeManagerInterface $entityTypeManager;
-
-  /**
-   * The Logger Factory.
-   */
-  protected LoggerChannelFactoryInterface $loggerFactory;
-
-  /**
    * Constructs a new instance of the class.
-   *
-   * @param array $configuration
-   *   A configuration array containing information about the plugin instance.
-   * @param string $plugin_id
-   *   The plugin ID for the plugin instance.
-   * @param mixed $plugin_definition
-   *   The plugin implementation definition.
-   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entity_type_manager
-   *   The entity type manager service.
-   * @param \Drupal\Core\Logger\LoggerChannelFactoryInterface $logger_factory
-   *   The logger channel factory service.
    */
-  public function __construct(array $configuration, $plugin_id, $plugin_definition, EntityTypeManagerInterface $entity_type_manager, LoggerChannelFactoryInterface $logger_factory) {
+  public function __construct(
+    array $configuration,
+    string $plugin_id,
+    mixed $plugin_definition,
+    private readonly EntityTypeManagerInterface $entityTypeManager,
+    private readonly LoggerInterface $logger,
+  ) {
     parent::__construct($configuration, $plugin_id, $plugin_definition);
-    $this->entityTypeManager = $entity_type_manager;
-    $this->loggerFactory = $logger_factory;
   }
 
   /**
@@ -80,7 +63,7 @@ class GroupMakeNodeContent extends RulesActionBase implements ContainerFactoryPl
       $plugin_id,
       $plugin_definition,
       $container->get('entity_type.manager'),
-      $container->get('logger.factory')
+      $container->get('logger.factory.osu_groups')
     );
   }
 
@@ -96,15 +79,13 @@ class GroupMakeNodeContent extends RulesActionBase implements ContainerFactoryPl
    *   This method does not return a value.
    */
   protected function doExecute(NodeInterface $node, int $gid): void {
-    $logger = $this->loggerFactory->get('osu_groups');
-
     // Log the incoming values.
     /** @var \Drupal\group\Entity\Storage\GroupStorage $groupStorage */
     try {
       $groupStorage = $this->entityTypeManager->getStorage('group');
     }
     catch (InvalidPluginDefinitionException | PluginNotFoundException $e) {
-      $logger->error('Failed to load group storage: @message', [
+      $this->logger->error('Failed to load group storage: @message', [
         '@message' => $e->getMessage(),
       ]);
     }
