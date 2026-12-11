@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 use Drupal\Core\Block\BlockPluginInterface;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Hook\Attribute\LegacyHook;
 use Drupal\osu_groups_basic_group\Hook\OsuGroupsBasicGroupFormHooks;
 use Drupal\osu_groups_basic_group\Hook\OsuGroupsBasicGroupPathautoHooks;
 use Drupal\osu_groups_basic_group\Hook\OsuGroupsBasicGroupThemeHooks;
